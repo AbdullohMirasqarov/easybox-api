@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 from sqlalchemy import select, delete
 
+from app.core.telegram import send_telegram
 from app.core.deps import get_db, get_or_create_cart
 from app.models import Cart, CartBox, CartBoxItem, Box, Product, Order, OrderBox, OrderBoxItem
 from app.schemas.order import CreateOrderRequest, CreateOrderResponse
@@ -76,5 +77,37 @@ def create_order(
     # CartBox cascade delete orqali CartBoxItem ham ketadi
     db.execute(delete(CartBox).where(CartBox.cart_id == cart.id))
     db.commit()
+
+    # Order haqida chiroyli message
+    lines = []
+    lines.append("🛍 <b>YANGI BUYURTMA</b>")
+    lines.append(f"🆔 <b>Order ID:</b> #{order.id}")
+    lines.append("")
+    lines.append(f"👤 <b>Ism:</b> {order.recipient_name}")
+    lines.append(f"📞 <b>Telefon:</b> <a href='tel:{order.phone}'>{order.phone}</a>")
+    lines.append(f"🚚 <b>Yetkazib berish:</b> {order.delivery_type}")
+    lines.append(f"💳 <b>To'lov:</b> {order.payment_method}")
+
+    if order.comment:
+        lines.append(f"💬 <b>Izoh:</b> {order.comment}")
+
+    lines.append("")
+    lines.append("📦 <b>Boxlar:</b>")
+
+    for ob in order.items:
+        lines.append("")
+        lines.append(f"🔹 <b>{ob.title}</b> × {ob.qty}")
+        
+        for prod in ob.products:
+            lines.append(f"   • {prod.title} — {prod.price:,} so'm")
+
+        lines.append(f"   ➜ <b>Jami (box):</b> {ob.line_total:,} so'm")
+
+    lines.append("")
+    lines.append(f"💰 <b>UMUMIY:</b> {order.total:,} so'm")
+
+    message = "\n".join(lines)
+
+    send_telegram(message)
 
     return CreateOrderResponse(order_id=order.id, status=order.status, total=order.total)
