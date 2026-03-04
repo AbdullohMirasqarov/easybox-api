@@ -4,7 +4,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.core.db import Base, engine
 from app.core.seed import seed_if_empty
-from app.routers import boxes, cart, orders
+from app.routers import admin_boxes, admin_products, boxes, cart, orders
 
 app = FastAPI(title="Gift Boxes API", version="0.1.0")
 
@@ -26,6 +26,9 @@ app.include_router(orders.router, prefix="/api", tags=["orders"])
 
 
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
+
+app.include_router(admin_products.router)
+app.include_router(admin_boxes.router)
 
 
 @app.get("/health")

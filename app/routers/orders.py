@@ -111,3 +111,13 @@ def create_order(
     send_telegram(message)
 
     return CreateOrderResponse(order_id=order.id, status=order.status, total=order.total)
+
+
+@router.get("/admin/orders/", response_model=list[CreateOrderResponse])
+def list_orders(db: Session = Depends(get_db)):
+    """Get all orders. Admin uchun. Id bo'yicha sortlanadi"""
+    orders = db.execute(select(Order).order_by(Order.id.desc())).scalars().all()
+    return [
+        CreateOrderResponse(order_id=o.id, status=o.status, total=o.total)
+        for o in orders
+    ]
